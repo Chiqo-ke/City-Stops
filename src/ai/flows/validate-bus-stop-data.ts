@@ -26,7 +26,7 @@ const ValidateBusStopDataInputSchema = z.object({
     .string()
     .optional()
     .describe(
-      'A photo of the bus stop, as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'// The routes that serve the bus stop.
+      "A photo of the bus stop, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   collectorId: z.string().describe('Unique identifier of data collector.'),
   deviceId: z.string().describe('Unique identifier of device used.'),

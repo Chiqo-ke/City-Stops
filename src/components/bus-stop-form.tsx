@@ -1,10 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Camera, Car, Loader2, MapPin, Save, Bus } from 'lucide-react';
+import { Camera, Car, Loader2, MapPin, Save, Bus, Plus, X } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 
 import { validateBusStopData } from '@/ai/flows/validate-bus-stop-data';
@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import type { StoredBusStopData } from '@/lib/types';
 import { Separator } from './ui/separator';
@@ -24,7 +23,7 @@ const formSchema = z.object({
   longitude: z.number({ required_error: 'Please capture GPS location.' }),
   gpsAccuracy: z.number().optional(),
   psvType: z.string().min(1, 'PSV Type is required.'),
-  routes: z.string().optional(),
+  routes: z.array(z.object({ value: z.string().min(1, "Route cannot be empty.") })).optional(),
   photo: z.custom<FileList>().optional(),
 });
 
@@ -45,8 +44,13 @@ export function BusStopForm({ collectorId, deviceId, onSave }: BusStopFormProps)
       name: '',
       aliases: '',
       psvType: '',
-      routes: '',
+      routes: [],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "routes"
   });
 
   const photoRef = form.register('photo');
@@ -111,6 +115,7 @@ export function BusStopForm({ collectorId, deviceId, onSave }: BusStopFormProps)
     try {
       const validationInput = {
         ...values,
+        routes: values.routes?.map(r => r.value).join(', '),
         collectorId,
         deviceId,
         photoDataUri,
@@ -130,6 +135,7 @@ export function BusStopForm({ collectorId, deviceId, onSave }: BusStopFormProps)
 
       onSave({
         ...values,
+        routes: values.routes?.map(r => r.value).join(', '),
         photoDataUri,
         collectorId,
         deviceId,
@@ -234,44 +240,52 @@ export function BusStopForm({ collectorId, deviceId, onSave }: BusStopFormProps)
             <Separator />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <FormField
-                control={form.control}
-                name="psvType"
-                render={({ field }) => (
+               <FormField
+                  control={form.control}
+                  name="psvType"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>PSV Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a PSV type" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        <SelectItem value="Matatu">
-                            <div className="flex items-center"><Car className="mr-2 h-4 w-4" /> Matatu</div>
-                        </SelectItem>
-                        <SelectItem value="Bus">
-                            <div className="flex items-center"><Bus className="mr-2 h-4 w-4" /> Bus</div>
-                        </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
+                      <FormLabel>PSV Type</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. Matatu, Bus" {...field} />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
-                <FormField
-                control={form.control}
-                name="routes"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Routes (Optional, comma-separated)</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g. 46, 105" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
+
+                <div className="space-y-2">
+                  <FormLabel>Routes (Optional)</FormLabel>
+                  {fields.map((field, index) => (
+                    <FormField
+                      control={form.control}
+                      key={field.id}
+                      name={`routes.${index}.value`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex items-center gap-2">
+                            <FormControl>
+                              <Input {...field} placeholder={`Route ${index + 1}`} />
+                            </FormControl>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => append({ value: "" })}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Route
+                  </Button>
+                </div>
             </div>
             
             <Separator />

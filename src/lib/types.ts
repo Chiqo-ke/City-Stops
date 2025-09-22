@@ -12,10 +12,3 @@ export type StoredBusStopData = {
   collectorId: string;
   deviceId: string;
 };
-
-export type Device = {
-  id: string;
-  name: string;
-  collectorId: string;
-  deviceId: string;
-};

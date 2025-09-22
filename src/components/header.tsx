@@ -3,23 +3,17 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Device } from '@/lib/types';
-import { Bus, Loader2, UploadCloud } from 'lucide-react';
+import { Bus, Loader2, UploadCloud, User } from 'lucide-react';
 
 type HeaderProps = {
-  devices: Device[];
-  selectedDeviceId: string;
-  onDeviceChange: (id: string) => void;
+  collectorId: string;
   queueCount: number;
   onSync: () => void;
   isSyncing: boolean;
 };
 
 export function Header({
-  devices,
-  selectedDeviceId,
-  onDeviceChange,
+  collectorId,
   queueCount,
   onSync,
   isSyncing,
@@ -37,19 +31,9 @@ export function Header({
                 </div>
 
                 <div className="flex items-center gap-4 w-full md:w-auto">
-                    <div className="flex-1 md:flex-initial">
-                        <Select value={selectedDeviceId} onValueChange={onDeviceChange}>
-                        <SelectTrigger className="w-full md:w-[220px]">
-                            <SelectValue placeholder="Select Device" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {devices.map((device) => (
-                            <SelectItem key={device.id} value={device.id}>
-                                {device.name}
-                            </SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <User className="h-5 w-5 text-muted-foreground"/>
+                      <span>{collectorId}</span>
                     </div>
 
                     <Button onClick={onSync} disabled={isSyncing || queueCount === 0}>

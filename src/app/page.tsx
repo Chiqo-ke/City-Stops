@@ -1,41 +1,98 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BusStopForm } from '@/components/bus-stop-form';
 import { Header } from '@/components/header';
 import { useBusStopData } from '@/hooks/use-bus-stop-data';
-import type { Device } from '@/lib/types';
-
-const DEVICES: Device[] = [
-  { id: '1', name: 'Device 1 (Kolekta)', collectorId: 'collector-001', deviceId: 'device-k-01' },
-  { id: '2', name: 'Device 2 (Kolekta)', collectorId: 'collector-002', deviceId: 'device-k-02' },
-  { id: '3', name: 'Device 3 (Safari)', collectorId: 'collector-003', deviceId: 'device-s-03' },
-  { id: '4', name: 'Device 4 (Safari)', collectorId: 'collector-004', deviceId: 'device-s-04' },
-  { id: '5', name: 'Device 5 (Jenga)', collectorId: 'collector-005', deviceId: 'device-j-05' },
-  { id: '6', name: 'Device 6 (Jenga)', collectorId: 'collector-006', deviceId: 'device-j-06' },
-];
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 export default function Home() {
-  const [selectedDeviceId, setSelectedDeviceId] = useState(DEVICES[0].id);
   const { queue, addStop, syncData, isSyncing } = useBusStopData();
-  
-  const selectedDevice = DEVICES.find(d => d.id === selectedDeviceId) || DEVICES[0];
+  const [collectorId, setCollectorId] = useState<string | null>(null);
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState('');
+
+  useEffect(() => {
+    const storedCollectorId = localStorage.getItem('collectorId');
+    const storedDeviceId = localStorage.getItem('deviceId');
+
+    if (storedCollectorId) {
+      setCollectorId(storedCollectorId);
+    }
+
+    if (storedDeviceId) {
+      setDeviceId(storedDeviceId);
+    } else {
+      const newDeviceId = `device-${crypto.randomUUID()}`;
+      localStorage.setItem('deviceId', newDeviceId);
+      setDeviceId(newDeviceId);
+    }
+  }, []);
+
+  const handleSaveName = () => {
+    if (nameInput.trim()) {
+      localStorage.setItem('collectorId', nameInput.trim());
+      setCollectorId(nameInput.trim());
+    }
+  };
+
+  if (!collectorId || !deviceId) {
+    return (
+      <Dialog open={!collectorId}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Welcome to City StopSync</DialogTitle>
+            <DialogDescription>
+              Please enter your name to start collecting data.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="name" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="name"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                className="col-span-3"
+                placeholder="Your Name"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSaveName} disabled={!nameInput.trim()}>
+              Save & Continue
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
       <Header
-        devices={DEVICES}
-        selectedDeviceId={selectedDeviceId}
-        onDeviceChange={setSelectedDeviceId}
+        collectorId={collectorId}
         queueCount={queue.length}
         onSync={syncData}
         isSyncing={isSyncing}
       />
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <BusStopForm
-          key={selectedDevice.id} // Rerender form on device change
-          collectorId={selectedDevice.collectorId}
-          deviceId={selectedDevice.deviceId}
+          key={collectorId}
+          collectorId={collectorId}
+          deviceId={deviceId}
           onSave={addStop}
         />
       </main>
